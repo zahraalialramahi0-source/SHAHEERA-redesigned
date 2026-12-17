@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}المتاجر{% endblock %}
+{% block content %}
+<h1>المتاجر</h1>
+<div class="stores">{% for s in stores %}<a href="{{ url_for('shop.store', sid=s.id) }}"><h3>{{ s.name }}</h3><p>{{ s.about }}</p><small>{{ s.city }}</small></a>{% else %}<p class="empty">لا توجد متاجر بعد.</p>{% endfor %}</div>
+{% endblock %}

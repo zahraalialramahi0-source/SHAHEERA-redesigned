@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% from "macros.html" import post, governorate_select with context %}
+{% block title %}لوحة التاجرة{% endblock %}
+{% block content %}
+<h1>متجر {{ store.name }}</h1>
+<div class="stats"><div><strong>{{ stats.sales|iqd }}</strong>مبيعات مسلَّمة</div><div><strong>{{ stats.net|iqd }}</strong>الصافي بعد العمولة</div><div><strong>{{ stats.orders }}</strong>الطلبات</div><div><strong>{{ products|length }}</strong>المنتجات</div></div>
+<div class="row"><h2>منتجاتي</h2><a class="btn" href="{{ url_for('merchant.product') }}">إضافة منتج</a></div>
+<div class="table"><table><tr><th>المنتج</th><th>السعر</th><th>الكمية</th><th></th></tr>
+{% for p in products %}<tr><td>{{ p.name }}{% if p.hidden %} (أخفته الإدارة){% endif %}</td><td>{{ p.price|iqd }}</td><td>{{ p.stock }}</td><td><a href="{{ url_for('merchant.product', pid=p.id) }}">تعديل</a> {{ post(url_for('merchant.product_delete', pid=p.id), 'حذف', 'link', 'حذف هذا المنتج؟') }}</td></tr>
+{% else %}<tr><td colspan="4">أضيفي أول منتج.</td></tr>{% endfor %}</table></div>
+<h2>الطلبات الواردة</h2>
+{% for o in orders %}
+<section class="order">
+  <h3>طلب {{ o.id }}، {{ o.total|iqd }}</h3>
+  <p>{{ o.full_name }}، <span dir="ltr">{{ o.phone }}</span>، {{ o.governorate }}، {{ o.details }}</p>
+  <ul>{% for i in o['items'] %}<li>{{ i.name }} × {{ i.qty }}</li>{% endfor %}</ul>
+  <p>الحالة: <strong>{{ o.status }}</strong></p>
+  <div class="actions">{% for s in next_statuses(o.status) %}
+    <form method="post" action="{{ url_for('merchant.order_status', oid=o.id) }}" {% if s == 'ملغي' %}data-confirm="إلغاء الطلب؟"{% endif %}>{{ csrf_field() }}<input type="hidden" name="status" value="{{ s }}"><button class="btn small {{ 'ghost' if s == 'ملغي' }}">{{ 'إلغاء الطلب' if s == 'ملغي' else 'نقل إلى: ' ~ s }}</button></form>
+  {% endfor %}</div>
+</section>
+{% else %}<p class="empty">لا توجد طلبات بعد.</p>{% endfor %}
+<form class="form" method="post" action="{{ url_for('merchant.dashboard') }}">{{ csrf_field() }}
+  <h2>بيانات المتجر</h2>
+  <label>اسم المتجر<input name="name" maxlength="60" value="{{ store.name }}" required></label>
+  <label>المحافظة{{ governorate_select('city', store.city) }}</label>
+  <label>وصف المتجر<textarea name="about" maxlength="300">{{ store.about }}</textarea></label>
+  <button class="btn">حفظ</button>
+</form>
+{% endblock %}

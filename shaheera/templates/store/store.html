@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% from "macros.html" import card with context %}
+{% block title %}{{ store.name }}{% endblock %}
+{% block content %}
+<h1>{{ store.name }}</h1><p>{{ store.about }} ({{ store.city }})</p>
+{% if products %}<div class="grid">{% for p in products %}{{ card(p) }}{% endfor %}</div>{% else %}<p class="empty">لا توجد منتجات في هذا المتجر بعد.</p>{% endif %}
+{% endblock %}

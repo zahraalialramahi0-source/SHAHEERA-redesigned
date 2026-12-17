@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}بيانات المنتج{% endblock %}
+{% block content %}
+<form class="form narrow" method="post" enctype="multipart/form-data">{{ csrf_field() }}
+  <h1>{{ 'تعديل المنتج' if p else 'منتج جديد' }}</h1>
+  <label>اسم المنتج<input name="name" maxlength="80" value="{{ p.name if p }}" required></label>
+  <label>القسم<select name="category_id">{% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if p and p.category_id == c.id }}>{{ c.name }}</option>{% endfor %}</select></label>
+  <label>السعر (د.ع)<input name="price" type="number" min="250" value="{{ p.price if p }}" required></label>
+  <label>الكمية<input name="stock" type="number" min="0" value="{{ p.stock if p }}" required></label>
+  <label>الوصف<textarea name="description" maxlength="1000">{{ p.description if p }}</textarea></label>
+  <label>صورة المنتج (PNG أو JPG أو WEBP، حتى 3 ميغابايت)<input name="image" type="file" accept="image/png,image/jpeg,image/webp" id="photo"></label>
+  <img id="preview" alt="معاينة الصورة" {% if p and p.image %}src="{{ url_for('shop.upload', name=p.image) }}"{% else %}hidden{% endif %}>
+  <button class="btn">حفظ المنتج</button>
+  <a href="{{ url_for('merchant.dashboard') }}">رجوع</a>
+</form>
+{% endblock %}

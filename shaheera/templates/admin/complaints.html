@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% from "macros.html" import admin_nav with context %}
+{% block title %}الشكاوى{% endblock %}
+{% block content %}
+<h1>الشكاوى</h1>{{ admin_nav() }}
+{% for c in complaints %}<section class="order"><h3>{{ c.name }} <span dir="ltr">{{ c.phone }}</span>{% if c.order_id %}، طلب {{ c.order_id }}{% endif %}</h3><p>{{ c.body }}</p>
+<form class="form" method="post" action="{{ url_for('admin.complaint_reply', cid=c.id) }}">{{ csrf_field() }}<label>الرد<textarea name="reply" maxlength="1000" required>{{ c.reply or '' }}</textarea></label><button class="btn small">إرسال الرد</button></form></section>
+{% else %}<p class="empty">لا توجد شكاوى.</p>{% endfor %}
+{% endblock %}

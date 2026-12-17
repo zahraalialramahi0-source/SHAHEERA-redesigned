@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% from "macros.html" import card, art with context %}
+{% block title %}الرئيسية{% endblock %}
+{% block content %}
+<section class="home-identity" aria-label="شهيرة">
+  <a class="home-logo" href="{{ url_for('shop.home') }}">شهيرة</a>
+  <span class="home-logo-en">SHAHIRA</span>
+</section>
+<section class="home-search-panel">
+  <form class="home-search" action="{{ url_for('shop.products') }}" role="search">
+    <input type="search" name="q" placeholder="ابحثي..." aria-label="ابحثي عن منتج">
+    <button class="home-search-button">بحث</button>
+  </form>
+  <div class="home-account-links">
+    <a href="{{ url_for('shop.cart') if g.user else url_for('auth.login') }}">السلة ({{ counts.cart if g.user else 0 }})</a>
+    {% if g.user %}<a href="{{ url_for('shop.account') }}">حسابي</a>
+    {% else %}<a href="{{ url_for('auth.login') }}">دخول</a><a class="account-pill" href="{{ url_for('auth.register') }}">حساب جديد</a>{% endif %}
+  </div>
+</section>
+<nav class="category-ribbon" aria-label="أقسام المتجر">
+  {% for c in categories %}<a href="{{ url_for('shop.products', category=c.slug) }}">{{ c.name }}</a>{% endfor %}
+  <a href="{{ url_for('shop.stores') }}">المتاجر</a>
+</nav>
+<section class="home-hero">
+  <div class="hero-copy">
+    <p class="hero-eyebrow">SHAHEERA · STYLE & BEAUTY</p>
+    <h1>جمالك يكتمل بلمسة شهيرة</h1>
+    <p>مكياج وعطور وعناية مختارة، وقطع أنيقة من متاجر نسائية عراقية.</p>
+    <div class="actions"><a class="btn hero-primary" href="{{ url_for('shop.products') }}">تسوّقي الآن</a><a class="btn hero-outline" href="{{ url_for('shop.stores') }}">اكتشفي المتاجر</a></div>
+  </div>
+  <div class="hero-decoration" aria-hidden="true"><span class="hero-orbit orbit-one"></span><span class="hero-orbit orbit-two"></span><span class="hero-monogram">ش</span><span class="hero-caption">اختاري أناقتكِ</span></div>
+</section>
+<section class="weekly-section">
+  <div class="section-heading"><div><span class="section-kicker">مختارة بعناية</span><h2>مختارات الأسبوع</h2></div><a href="{{ url_for('shop.products') }}">عرض كل المنتجات ←</a></div>
+  {% if products %}<div class="grid">{% for p in products %}{{ card(p) }}{% endfor %}</div>{% else %}<p class="empty">قريباً ستجدين هنا أجمل الاختيارات.</p>{% endif %}
+</section>
+<section class="home-stores-section">
+  <div class="section-heading"><div><span class="section-kicker">تسوقي من حولك</span><h2>متاجر على شهيرة</h2></div><a href="{{ url_for('shop.stores') }}">كل المتاجر ←</a></div>
+  <div class="stores">{% for s in stores %}<a href="{{ url_for('shop.store', sid=s.id) }}"><h3>{{ s.name }}</h3><p>{{ s.about }}</p><small>{{ s.city }}</small></a>{% else %}<p class="empty">المتاجر الجديدة ستظهر هنا قريباً.</p>{% endfor %}</div>
+</section>
+{% endblock %}

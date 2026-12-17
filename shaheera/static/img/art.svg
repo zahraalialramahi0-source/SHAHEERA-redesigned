@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<symbol id="dress" viewBox="0 0 120 120"><path fill="#b4647c" d="M46 16l8 10h12l8-10 6 26-9 8 20 56H29l20-56-9-8z"/><path stroke="#fbf8f2" stroke-width="3" d="M49 50h22"/></symbol>
+<symbol id="bag" viewBox="0 0 120 120"><path fill="none" stroke="#8e2f52" stroke-width="5" d="M40 54V42a20 20 0 0140 0v12"/><path fill="#b4647c" d="M24 52h72l8 52H16z"/><circle cx="60" cy="72" r="5" fill="#e9dccb"/></symbol>
+<symbol id="shoe" viewBox="0 0 120 120"><path fill="#b4647c" d="M14 82c24-2 38-14 52-34l14 8c4 14 14 22 28 26v12H62L44 84l-4 20h-7l-3-14-16-2z"/></symbol>
+<symbol id="necklace" viewBox="0 0 120 120"><path fill="none" stroke="#8e2f52" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 12" d="M22 24c0 40 18 62 38 62s38-22 38-62"/><circle cx="60" cy="98" r="11" fill="#b4647c"/></symbol>
+<symbol id="lipstick" viewBox="0 0 120 120"><path fill="#8e2f52" d="M50 48V26l20-12v34z"/><path fill="#c9a98a" d="M46 48h28v16H46z"/><path fill="#b4647c" d="M42 64h36v44H42z"/></symbol>
+<symbol id="jar" viewBox="0 0 120 120"><path fill="#8e2f52" d="M32 40h56v16H32z"/><rect x="26" y="56" width="68" height="46" rx="10" fill="#b4647c"/><path fill="#fbf8f2" d="M40 70h40v18H40z"/></symbol>
+<symbol id="perfume" viewBox="0 0 120 120"><path fill="#8e2f52" d="M48 14h24v18H48z"/><path fill="#c9a98a" d="M54 32h12v12H54z"/><rect x="30" y="44" width="60" height="62" rx="22" fill="#b4647c"/><ellipse cx="60" cy="76" rx="16" ry="12" fill="#f3e3e4"/></symbol>
+</svg>

@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "macros.html" import governorate_select with context %}
+{% block title %}حساب جديد{% endblock %}
+{% block content %}
+<form class="form narrow" method="post">{{ csrf_field() }}
+  <h1>حساب جديد</h1>
+  <p>حساب واحد للتسوق وللبيع.</p>
+  <label>الاسم<input name="name" maxlength="60" required autocomplete="name"></label>
+  <label>رقم الهاتف<input name="phone" type="tel" placeholder="07XXXXXXXXX" required autocomplete="username"></label>
+  <label>المحافظة{{ governorate_select('governorate') }}</label>
+  <label>كلمة المرور (8 أحرف على الأقل)<input name="password" type="password" minlength="8" maxlength="128" required autocomplete="new-password"></label>
+  <button class="btn">إنشاء الحساب</button>
+  <p>لديكِ حساب؟ <a href="{{ url_for('auth.login') }}">سجّلي الدخول</a></p>
+</form>
+{% endblock %}

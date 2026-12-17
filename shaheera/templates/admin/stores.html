@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% from "macros.html" import admin_nav, post with context %}
+{% block title %}المتاجر{% endblock %}
+{% block content %}
+<h1>المتاجر والموافقات</h1>{{ admin_nav() }}
+{% set words = {'pending':'بانتظار الموافقة','approved':'معتمد','rejected':'مرفوض','suspended':'موقوف'} %}
+<div class="table"><table><tr><th>المتجر</th><th>التاجرة</th><th>الحالة</th><th></th></tr>
+{% for s in stores %}<tr><td>{{ s.name }}<br><small>{{ s.city }}</small></td><td>{{ s.owner }}</td><td>{{ words[s.status] }}</td><td>
+{% if s.status != 'approved' %}{{ post(url_for('admin.store_status', sid=s.id, status='approved'), 'موافقة') }}{% endif %}
+{% if s.status == 'pending' %}{{ post(url_for('admin.store_status', sid=s.id, status='rejected'), 'رفض', 'link') }}{% endif %}
+{% if s.status == 'approved' %}{{ post(url_for('admin.store_status', sid=s.id, status='suspended'), 'إيقاف', 'link', 'إيقاف المتجر؟') }}{% endif %}
+</td></tr>{% else %}<tr><td colspan="4">لا توجد متاجر.</td></tr>{% endfor %}</table></div>
+{% endblock %}

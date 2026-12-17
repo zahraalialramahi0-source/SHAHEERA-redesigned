@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}تسجيل الدخول{% endblock %}
+{% block content %}
+<form class="form narrow" method="post">{{ csrf_field() }}
+  <h1>تسجيل الدخول</h1>
+  <label>رقم الهاتف<input name="phone" type="tel" placeholder="07XXXXXXXXX" required autocomplete="username"></label>
+  <label>كلمة المرور<input name="password" type="password" required autocomplete="current-password"></label>
+  <button class="btn">دخول</button>
+  <p>ليس لديكِ حساب؟ <a href="{{ url_for('auth.register') }}">أنشئي حساباً</a></p>
+</form>
+{% endblock %}

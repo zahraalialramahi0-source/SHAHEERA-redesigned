@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}الإشعارات{% endblock %}
+{% block content %}
+<h1>الإشعارات</h1>
+<ul class="lines">{% for n in notes %}<li><span><a href="{{ n.link }}">{% if not n.is_read %}<strong>{{ n.message }}</strong>{% else %}{{ n.message }}{% endif %}</a></span><small>{{ n.created_at }}</small></li>{% else %}<li>لا توجد إشعارات.</li>{% endfor %}</ul>
+{% endblock %}

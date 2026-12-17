@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}شهيرة{% endblock %} | SHAHEERA</title>
+  <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% if request.endpoint == 'shop.home' %}home-page{% endif %}">
+  {% if request.endpoint == 'shop.home' %}<div class="announcement">نسخة تجريبية · توصيل لكل محافظات العراق · الدفع عند الاستلام</div>{% endif %}
+  <header class="top">
+    <div class="wrap bar">
+      <a class="brand" href="{{ url_for('shop.home') }}">شهيرة <small dir="ltr">SHAHEERA</small></a>
+      <form class="search" action="{{ url_for('shop.products') }}" role="search">
+        <input type="search" name="q" value="{{ request.args.get('q','') }}" placeholder="ابحثي عن منتج أو متجر" aria-label="بحث">
+        <button class="btn small">بحث</button>
+      </form>
+      <button type="button" class="menu" aria-expanded="false" aria-controls="nav">القائمة</button>
+      <nav id="nav">
+        <a href="{{ url_for('shop.products') }}">المنتجات</a>
+        <a href="{{ url_for('shop.stores') }}">المتاجر</a>
+        {% if g.user %}
+        <a href="{{ url_for('shop.favorites') }}">المفضلة <b>{{ counts.fav }}</b></a>
+        <a href="{{ url_for('shop.cart') }}">السلة <b>{{ counts.cart }}</b></a>
+        <a href="{{ url_for('shop.orders') }}">طلباتي</a>
+        <a href="{{ url_for('shop.notifications') }}">الإشعارات <b>{{ counts.notes }}</b></a>
+        <a href="{{ url_for('shop.account') }}">حسابي</a>
+        <form method="post" action="{{ url_for('auth.logout') }}" class="inline">{{ csrf_field() }}<button class="link">خروج</button></form>
+        {% else %}
+        <a href="{{ url_for('auth.login') }}">دخول</a>
+        <a href="{{ url_for('auth.register') }}">حساب جديد</a>
+        {% endif %}
+      </nav>
+    </div>
+    {% if g.user %}
+    <div class="wrap modes">
+      {% set bp = request.blueprint %}
+      <a href="{{ url_for('shop.home') }}" {% if bp not in ('merchant','admin') %}aria-current="page"{% endif %}>وضع الزبونة</a>
+      <a href="{{ url_for('merchant.dashboard') }}" {% if bp == 'merchant' %}aria-current="page"{% endif %}>وضع التاجرة</a>
+      {% if g.user.is_admin %}<a href="{{ url_for('admin.dashboard') }}" {% if bp == 'admin' %}aria-current="page"{% endif %}>الإدارة</a>{% endif %}
+    </div>
+    {% endif %}
+  </header>
+  <main class="wrap">
+    {% for message in get_flashed_messages() %}<p class="flash" role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer><div class="wrap">شهيرة، سوق التاجرات العراقيات.</div></footer>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

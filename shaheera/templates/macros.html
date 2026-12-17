@@ -1,0 +1,49 @@
+{% macro art(kind) -%}
+<svg class="art" viewBox="0 0 120 120" aria-hidden="true"><use href="{{ url_for('static', filename='img/art.svg') }}#{{ kind }}"/></svg>
+{%- endmacro %}
+
+{% macro picture(p) -%}
+{% if p.image %}<img src="{{ url_for('shop.upload', name=p.image) }}" alt="{{ p.name }}">
+{% else %}{{ art({'clothes':'dress','bags':'bag','shoes':'shoe','accessories':'necklace','beauty':'lipstick','perfumes':'perfume'}[p.category]) }}{% endif %}
+{%- endmacro %}
+
+{% macro post(action, label, cls='btn small', confirm='') -%}
+<form method="post" action="{{ action }}" class="inline"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>{{ csrf_field() }}<button class="{{ cls }}">{{ label }}</button></form>
+{%- endmacro %}
+
+{% macro card(p) %}
+<article class="product">
+  <a class="shot tone-{{ p.id % 3 }}" href="{{ url_for('shop.product', pid=p.id) }}" aria-label="{{ p.name }}">{{ picture(p) }}</a>
+  <form method="post" action="{{ url_for('shop.favorite', pid=p.id) }}">{{ csrf_field() }}
+    <button class="fav" data-fav aria-pressed="{{ 'true' if p.id in fav_ids else 'false' }}" aria-label="المفضلة: {{ p.name }}">♡</button></form>
+  <h3><a href="{{ url_for('shop.product', pid=p.id) }}">{{ p.name }}</a></h3>
+  <a class="seller" href="{{ url_for('shop.store', sid=p.store_id) }}">{{ p.store_name }}</a>
+  <div class="row"><strong>{{ p.price|iqd }}</strong>
+    {% if p.stock %}{{ post(url_for('shop.cart_add', pid=p.id), 'أضيفي للسلة') }}
+    {% else %}<span class="soldout">نفدت الكمية</span>{% endif %}
+  </div>
+</article>
+{% endmacro %}
+
+{% macro governorate_select(name, selected='') -%}
+<select name="{{ name }}" required>{% for gov in governorates %}<option {{ 'selected' if gov == selected }}>{{ gov }}</option>{% endfor %}</select>
+{%- endmacro %}
+
+{% macro address_form() %}
+<form class="form" method="post" action="{{ url_for('shop.account') }}">{{ csrf_field() }}
+  <h2>عنوان جديد</h2>
+  <label>الاسم<input name="full_name" maxlength="60" required></label>
+  <label>الهاتف<input name="phone" type="tel" placeholder="07XXXXXXXXX" required></label>
+  <label>المحافظة{{ governorate_select('governorate', g.user.governorate) }}</label>
+  <label>العنوان وأقرب نقطة دالة<textarea name="details" maxlength="300" required></textarea></label>
+  <button class="btn">حفظ العنوان</button>
+</form>
+{% endmacro %}
+
+{% macro admin_nav() %}
+<nav class="subnav">
+  {% for ep, label in [('dashboard','الإحصائيات'),('users','المستخدمون'),('stores','المتاجر والموافقات'),('products','المنتجات'),('orders','الطلبات'),('complaints','الشكاوى')] %}
+  <a href="{{ url_for('admin.' + ep) }}" {% if request.endpoint == 'admin.' + ep %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% endmacro %}

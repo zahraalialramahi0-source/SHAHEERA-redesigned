@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}الشكاوى{% endblock %}
+{% block content %}
+<h1>الشكاوى</h1>
+<form class="form" method="post">{{ csrf_field() }}
+  <label>الطلب (اختياري)<select name="order_id"><option value="">شكوى عامة</option>{% for o in orders %}<option value="{{ o.id }}">طلب {{ o.id }}</option>{% endfor %}</select></label>
+  <label>نص الشكوى<textarea name="body" maxlength="1000" required></textarea></label>
+  <button class="btn">إرسال الشكوى</button>
+</form>
+{% for c in complaints %}<section class="order"><p>{{ c.body }}</p><small>{{ c.created_at }}</small><p class="note">{{ 'رد الإدارة: ' ~ c.reply if c.reply else 'بانتظار رد الإدارة' }}</p></section>{% endfor %}
+{% endblock %}

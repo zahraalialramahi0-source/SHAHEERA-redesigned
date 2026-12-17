@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% from "macros.html" import admin_nav, post with context %}
+{% block title %}المستخدمون{% endblock %}
+{% block content %}
+<h1>المستخدمون</h1>{{ admin_nav() }}
+<div class="table"><table><tr><th>الاسم</th><th>الهاتف</th><th>الحالة</th><th></th></tr>
+{% for u in users %}<tr><td>{{ u.name }}{% if u.is_admin %} (إدارة){% endif %}</td><td dir="ltr">{{ u.phone }}</td><td>{{ 'فعّال' if u.is_active else 'موقوف' }}</td>
+<td>{% if u.id != g.user.id %}{{ post(url_for('admin.user_toggle', uid=u.id), 'إيقاف' if u.is_active else 'تفعيل', 'link', 'تأكيد تغيير حالة الحساب؟') }}{% endif %}</td></tr>{% endfor %}</table></div>
+{% endblock %}

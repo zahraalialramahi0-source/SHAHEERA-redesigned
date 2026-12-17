@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% from "macros.html" import card with context %}
+{% block title %}المفضلة{% endblock %}
+{% block content %}
+<h1>المفضلة</h1>
+{% if products %}<div class="grid">{% for p in products %}{{ card(p) }}{% endfor %}</div>
+{% else %}<p class="empty">لا توجد منتجات في المفضلة. اضغطي ♡ على أي منتج لحفظه هنا.</p>{% endif %}
+{% endblock %}

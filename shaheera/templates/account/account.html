@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% from "macros.html" import address_form, governorate_select, post with context %}
+{% block title %}حسابي{% endblock %}
+{% block content %}
+<h1>{{ g.user.name }}</h1><p dir="ltr" class="start">{{ g.user.phone }}</p>
+<p><a href="{{ url_for('shop.complaints') }}">الشكاوى</a></p>
+<h2>عناويني</h2>
+<ul class="lines">{% for a in addresses %}<li><span>{{ a.full_name }}، {{ a.phone }}، {{ a.governorate }}، {{ a.details }}</span>{{ post(url_for('shop.address_delete', aid=a.id), 'حذف', 'link', 'حذف العنوان؟') }}</li>{% else %}<li>لا توجد عناوين بعد.</li>{% endfor %}</ul>
+{{ address_form() }}
+{% endblock %}

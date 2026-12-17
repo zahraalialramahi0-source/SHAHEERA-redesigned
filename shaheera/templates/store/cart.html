@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% from "macros.html" import address_form, governorate_select, post with context %}
+{% block title %}السلة{% endblock %}
+{% block content %}
+<h1>سلة التسوق</h1>
+{% if not lines %}<p class="empty">سلتك فارغة. <a href="{{ url_for('shop.products') }}">تصفحي المنتجات</a></p>
+{% else %}
+<ul class="lines">
+  {% for l in lines %}<li>
+    <span>{{ l.name }}{% if not l.available %} <em>(لم يعد متوفراً)</em>{% elif l.qty > l.stock %} <em>(المتوفر {{ l.stock }} فقط)</em>{% endif %}</span>
+    <form class="inline" method="post" action="{{ url_for('shop.cart_update', pid=l.id) }}">{{ csrf_field() }}
+      <input type="number" name="qty" min="0" max="999" value="{{ l.qty }}" aria-label="كمية {{ l.name }}"><button class="btn ghost small">تحديث</button></form>
+    <strong>{{ (l.price * l.qty)|iqd }}</strong>
+    <form class="inline" method="post" action="{{ url_for('shop.cart_update', pid=l.id) }}">{{ csrf_field() }}<input type="hidden" name="qty" value="0"><button class="link">إزالة</button></form>
+  </li>{% endfor %}
+</ul>
+<p class="price">المجموع: {{ total|iqd }}</p>
+{% if addresses %}
+<form class="form" method="post" action="{{ url_for('shop.checkout') }}">{{ csrf_field() }}
+  <label>عنوان التوصيل<select name="address_id">{% for a in addresses %}<option value="{{ a.id }}">{{ a.full_name }}، {{ a.governorate }}، {{ a.details }}</option>{% endfor %}</select></label>
+  <p class="note">الدفع عند الاستلام.</p>
+  <button class="btn">تأكيد الطلب</button>
+</form>
+{% endif %}
+{{ address_form() }}
+{% endif %}
+{% endblock %}

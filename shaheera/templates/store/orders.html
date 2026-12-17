@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "macros.html" import post with context %}
+{% block title %}طلباتي{% endblock %}
+{% block content %}
+<h1>طلباتي</h1>
+{% for o in orders %}
+<section class="order">
+  <h3>طلب {{ o.id }} من {{ o.store_name }}، {{ o.total|iqd }}</h3><small>{{ o.created_at }}</small>
+  <ul>{% for i in o['items'] %}<li>{{ i.name }} × {{ i.qty }}{% if o.status == 'تم التسليم' %} <a href="{{ url_for('shop.product', pid=i.product_id) }}">قيّمي المنتج</a>{% endif %}</li>{% endfor %}</ul>
+  {% if o.status == 'ملغي' %}<p class="soldout">ملغي</p>{% else %}
+  <ol class="track">{% set now = statuses.index(o.status) %}{% for s in statuses[:5] %}<li class="{{ 'done' if loop.index0 <= now }}" {% if s == o.status %}aria-current="step"{% endif %}>{{ s }}</li>{% endfor %}</ol>{% endif %}
+  {% if o.status in statuses[:2] %}{{ post(url_for('shop.order_cancel', oid=o.id), 'إلغاء الطلب', 'link', 'إلغاء هذا الطلب؟') }}{% endif %}
+</section>
+{% else %}<p class="empty">لا توجد طلبات بعد. <a href="{{ url_for('shop.products') }}">تصفحي المنتجات</a></p>{% endfor %}
+{% endblock %}

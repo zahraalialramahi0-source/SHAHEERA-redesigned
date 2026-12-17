@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "macros.html" import admin_nav with context %}
+{% block title %}الإدارة{% endblock %}
+{% block content %}
+<h1>لوحة الإدارة</h1>{{ admin_nav() }}
+<div class="stats">
+  {% for value, label in [(stats.users,'المستخدمون'),(stats.stores,'المتاجر المعتمدة'),(stats.pending,'متاجر بانتظار الموافقة'),(stats.products,'المنتجات'),(stats.orders,'الطلبات'),(stats.sales|iqd,'مبيعات مسلَّمة'),(stats.earnings|iqd,'عمولة المنصة'),(stats.complaints,'شكاوى مفتوحة')] %}
+  <div><strong>{{ value }}</strong>{{ label }}</div>{% endfor %}
+</div>
+<h2>الطلبات حسب الحالة</h2>
+<ul>{% for s in by_status %}<li>{{ s.status }}: {{ s.n }}</li>{% else %}<li>لا توجد طلبات بعد.</li>{% endfor %}</ul>
+<form class="form narrow" method="post" action="{{ url_for('admin.commission') }}">{{ csrf_field() }}
+  <h2>عمولة المنصة</h2><label>النسبة %<input name="rate" type="number" min="0" max="50" value="{{ stats.rate }}" required></label><button class="btn">حفظ العمولة</button>
+</form>
+{% endblock %}

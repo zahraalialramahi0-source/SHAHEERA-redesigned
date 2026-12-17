@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% from "macros.html" import card with context %}
+{% block title %}المنتجات{% endblock %}
+{% block content %}
+<h1>المنتجات</h1>
+<form class="filters">
+  <label>بحث<input type="search" name="q" value="{{ q }}"></label>
+  <label>القسم<select name="category"><option value="">كل الأقسام</option>
+    {% for c in categories %}<option value="{{ c.slug }}" {{ 'selected' if c.slug == category }}>{{ c.name }}</option>{% endfor %}</select></label>
+  <label>أعلى سعر (د.ع)<input type="number" name="max_price" min="0" step="250" value="{{ max_price if max_price is not none }}"></label>
+  <label>الترتيب<select name="sort">
+    {% for v, t in [('', 'الأحدث'), ('cheap', 'الأرخص أولاً'), ('costly', 'الأغلى أولاً'), ('rating', 'الأعلى تقييماً')] %}<option value="{{ v }}" {{ 'selected' if v == sort }}>{{ t }}</option>{% endfor %}</select></label>
+  <button class="btn">تطبيق</button>
+  <a href="{{ url_for('shop.products') }}">مسح</a>
+</form>
+<p>عدد النتائج: {{ products|length }}</p>
+{% if products %}<div class="grid">{% for p in products %}{{ card(p) }}{% endfor %}</div>
+{% else %}<p class="empty">لا توجد منتجات مطابقة. جرّبي كلمة أخرى أو ارفعي حد السعر.</p>{% endif %}
+{% endblock %}

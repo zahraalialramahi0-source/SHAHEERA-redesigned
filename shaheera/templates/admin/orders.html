@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% from "macros.html" import admin_nav, post with context %}
+{% block title %}الطلبات{% endblock %}
+{% block content %}
+<h1>مراقبة الطلبات</h1>{{ admin_nav() }}
+{% for o in orders %}<section class="order"><h3>طلب {{ o.id }} من {{ o.store_name }}: {{ o.status }}</h3>
+<p>{{ o.full_name }}، {{ o.governorate }}. المبلغ {{ o.total|iqd }}، العمولة {{ o.commission|iqd }}. {{ o.created_at }}</p>
+<ul>{% for i in o['items'] %}<li>{{ i.name }} × {{ i.qty }}</li>{% endfor %}</ul>
+{% if o.status in cancellable %}{{ post(url_for('admin.order_cancel', oid=o.id), 'إلغاء الطلب', 'link', 'إلغاء الطلب؟') }}{% endif %}</section>
+{% else %}<p class="empty">لا توجد طلبات بعد.</p>{% endfor %}
+{% endblock %}

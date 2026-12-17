@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "macros.html" import governorate_select with context %}
+{% block title %}متجري{% endblock %}
+{% block content %}
+{% if store and store.status == 'pending' %}<p class="empty">طلب متجرك بانتظار موافقة الإدارة.</p>
+{% elif store and store.status == 'rejected' %}<p class="empty">رُفض الطلب. عدّلي البيانات ثم أرسليها من جديد.</p>
+{% elif store and store.status == 'suspended' %}<p class="empty">متجرك موقوف. تواصلي مع الإدارة من <a href="{{ url_for('shop.complaints') }}">صفحة الشكاوى</a>.</p>{% endif %}
+<form class="form narrow" method="post">{{ csrf_field() }}
+  <h1>{{ 'بيانات متجرك' if store else 'افتحي متجرك' }}</h1>
+  <label>اسم المتجر<input name="name" maxlength="60" value="{{ store.name if store }}" required></label>
+  <label>المحافظة{{ governorate_select('city', store.city if store else g.user.governorate) }}</label>
+  <label>وصف المتجر<textarea name="about" maxlength="300">{{ store.about if store }}</textarea></label>
+  <button class="btn">{{ 'حفظ' if store else 'إرسال للموافقة' }}</button>
+</form>
+{% endblock %}
