@@ -45,6 +45,14 @@ from wsgi import application
 احفظي الملف واضغطي Reload من تبويب Web. يفعّل `wsgi.py` ملفات تعريف الارتباط الآمنة افتراضياً على الموقع،
 بينما يبقى التشغيل المحلي عبر `python app.py` كما هو.
 
+## النشر على Render (الخطة المجانية)
+
+- Root Directory: `shaheera` — Build: `pip install -r requirements.txt`
+- Start: `gunicorn wsgi:application --workers 1 --bind 0.0.0.0:$PORT`
+- متغيرات البيئة من لوحة Render: `SECRET_KEY` (نص عشوائي طويل)، `PYTHON_VERSION`، `ADMIN_PHONE`، `ADMIN_PASSWORD`،
+  و`ADMIN_NAME` (اختياري)، و`SEED_DEMO=1` (اختياري للبيانات التجريبية).
+- القرص في الخطة المجانية مؤقت: تُمسح قاعدة البيانات والصور عند كل إعادة تشغيل، ويُعاد إنشاء الإدارة تلقائياً. مناسبة للعرض فقط.
+
 ## الاختبارات
 
 `python -m unittest -v` (تعمل على قاعدة بيانات مؤقتة ولا تمس بياناتك).

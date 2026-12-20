@@ -122,7 +122,21 @@ def create_app(instance=None):
 
     with app.app_context():
         db.init_db()
+        bootstrap()
     return app
+
+
+def bootstrap():
+    """للاستضافة بلا طرفية: إنشاء الإدارة والبيانات التجريبية من متغيرات البيئة عند كل إقلاع. لا أثر محلياً إن لم تُضبط."""
+    phone, password = os.environ.get("ADMIN_PHONE"), os.environ.get("ADMIN_PASSWORD")
+    if phone and password:
+        phone = security.clean_phone(phone)
+        if not db.one("SELECT 1 FROM users WHERE phone=?", phone):
+            db.run("INSERT INTO users(name,phone,password_hash,governorate,is_admin) VALUES(?,?,?,?,1)",
+                   os.environ.get("ADMIN_NAME", "Admin"), phone,
+                   generate_password_hash(security.check_password(password)), "بغداد")
+    if os.environ.get("SEED_DEMO") == "1":
+        seed()
 
 
 def seed():
