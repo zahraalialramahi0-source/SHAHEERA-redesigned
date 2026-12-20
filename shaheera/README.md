@@ -32,6 +32,19 @@
 
 `flask --app app reset-password`
 
+## النشر على PythonAnywhere
+
+استخدمي إعداد Manual Configuration مع Python 3.10، وحددي virtualenv الذي ثبتتِ فيه `requirements.txt`.
+في ملف WSGI الخاص بالموقع، اضبطي مسار المشروع ليشير إلى المجلد الذي يحتوي `app.py` و`wsgi.py`، ثم استبدلي
+استيراد تطبيق Flask الافتراضي بالسطر التالي:
+
+```python
+from wsgi import application
+```
+
+احفظي الملف واضغطي Reload من تبويب Web. يفعّل `wsgi.py` ملفات تعريف الارتباط الآمنة افتراضياً على الموقع،
+بينما يبقى التشغيل المحلي عبر `python app.py` كما هو.
+
 ## الاختبارات
 
 `python -m unittest -v` (تعمل على قاعدة بيانات مؤقتة ولا تمس بياناتك).
