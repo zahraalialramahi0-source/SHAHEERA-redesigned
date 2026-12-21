@@ -2,8 +2,6 @@
 import re
 import secrets
 from functools import wraps
-from pathlib import Path
-
 from flask import abort, current_app, flash, g, redirect, request, session, url_for
 from markupsafe import Markup
 
@@ -115,9 +113,9 @@ def sniff_media(head):
 
 
 def save_media(file, allow_video=True):
-    """يحفظ صورة أو فيديو بعد فحص المحتوى. يرجع (الاسم، النوع) أو (None, None)."""
+    """يحفظ صورة أو فيديو بعد فحص المحتوى. يرجع (الرابط، النوع، معرّف التخزين)."""
     if not file or not file.filename:
-        return None, None
+        return None, None, None
     stream = file.stream
     head = stream.read(16)
     stream.seek(0)
@@ -127,21 +125,17 @@ def save_media(file, allow_video=True):
 
     limit = IMAGE_MAX if kind == "image" else VIDEO_MAX
     name = f"{secrets.token_hex(16)}.{ext}"
-    path = Path(current_app.config["UPLOADS"]) / name
     size = 0
-    try:
-        with open(path, "wb") as out:
-            while chunk := stream.read(1024 * 1024):
-                size += len(chunk)
-                if size > limit:
-                    raise Invalid(f"حجم الملف أكبر من {limit // (1024 * 1024)} ميغابايت")
-                out.write(chunk)
-    except Exception:
-        path.unlink(missing_ok=True)
-        raise
-    return name, kind
+    chunks = []
+    while chunk := stream.read(1024 * 1024):
+        size += len(chunk)
+        if size > limit:
+            raise Invalid(f"حجم الملف أكبر من {limit // (1024 * 1024)} ميغابايت")
+        chunks.append(chunk)
+    reference, storage_id = current_app.extensions["media_storage"].save(b"".join(chunks), name)
+    return reference, kind, storage_id
 
 
 def save_image(file):
-    name, _ = save_media(file, allow_video=False)
+    name, _, _storage_id = save_media(file, allow_video=False)
     return name

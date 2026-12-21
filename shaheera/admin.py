@@ -1,9 +1,9 @@
 """لوحة الإدارة."""
-from flask import Blueprint, abort, flash, g, redirect, render_template, url_for
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 import sample_data
 from db import notify, one, query, run, transaction
-from security import admin_required, number, text
+from security import Invalid, admin_required, number, save_media, text
 from views import cancel_order, with_items
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -72,6 +72,39 @@ def products():
     return render_template("admin/products.html", products=query(
         """SELECT p.*, s.name store_name FROM products p JOIN stores s ON s.id=p.store_id
            WHERE p.deleted=0 ORDER BY p.id DESC"""))
+
+
+@bp.route("/products/new", methods=["GET", "POST"])
+@admin_required
+def product_new():
+    stores = query("SELECT id,name FROM stores WHERE status='approved' ORDER BY name")
+    if request.method == "POST":
+        store = one("SELECT id FROM stores WHERE id=? AND status='approved'",
+                    request.form.get("store_id", type=int))
+        category = one("SELECT id FROM categories WHERE id=?",
+                       request.form.get("category_id", type=int))
+        if not store:
+            raise Invalid("اختاري متجراً معتمداً")
+        if not category:
+            raise Invalid("اختاري القسم")
+        values = [category["id"], text("name", "اسم المنتج", 80),
+                  text("description", "الوصف", 1000, False),
+                  number("price", "السعر", 250, 100_000_000),
+                  number("stock", "الكمية", 0, 100_000)]
+        files = [f for f in request.files.getlist("media") if f and f.filename]
+        if len(files) > 8:
+            raise Invalid("الحد الأقصى 8 ملفات للمنتج الواحد")
+        saved = [save_media(f) for f in files]
+        image = next((name for name, kind, _storage_id in saved if kind == "image"), None)
+        product_id = run("""INSERT INTO products(category_id,name,description,price,stock,image,store_id)
+                            VALUES(?,?,?,?,?,?,?)""",
+                         *values, image, store["id"]).lastrowid
+        for position, (reference, kind, storage_id) in enumerate(saved):
+            run("""INSERT INTO product_media(product_id,filename,kind,position,storage_id)
+                   VALUES(?,?,?,?,?)""", product_id, reference, kind, position, storage_id)
+        flash("تم إنشاء المنتج")
+        return redirect(url_for("admin.products"))
+    return render_template("admin/product_form.html", stores=stores)
 
 
 @bp.post("/products/<int:pid>/toggle")

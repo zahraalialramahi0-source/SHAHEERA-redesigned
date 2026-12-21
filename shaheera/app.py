@@ -8,6 +8,7 @@ from flask import Flask, flash, g, redirect, render_template, request, url_for
 from werkzeug.security import generate_password_hash
 
 import db
+from media_storage import create_media_storage
 import sample_data
 import security
 from admin import bp as admin_bp
@@ -35,10 +36,17 @@ def create_app(instance=None):
         SECRET_KEY=secret_key(folder),
         DATABASE=str(folder / "shaheera.db"),
         UPLOADS=str(folder / "uploads"),
-        MAX_CONTENT_LENGTH=4 * 1024 * 1024,
+        MAX_CONTENT_LENGTH=51 * 1024 * 1024,
+        IMAGEKIT_PRIVATE_KEY=os.environ.get("IMAGEKIT_PRIVATE_KEY"),
+        IMAGEKIT_URL_ENDPOINT=os.environ.get("IMAGEKIT_URL_ENDPOINT"),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE") == "1",
+    )
+    app.extensions["media_storage"] = create_media_storage(
+        folder / "uploads",
+        app.config["IMAGEKIT_PRIVATE_KEY"],
+        app.config["IMAGEKIT_URL_ENDPOINT"],
     )
     app.teardown_appcontext(db.close_db)
     app.before_request(security.load_user)
@@ -47,6 +55,13 @@ def create_app(instance=None):
         app.register_blueprint(blueprint)
 
     app.jinja_env.globals["csrf_field"] = security.csrf_field
+
+    def media_url(reference):
+        if reference and reference.startswith("https://"):
+            return reference
+        return url_for("shop.upload", name=reference)
+
+    app.jinja_env.globals["media_url"] = media_url
     app.add_template_filter(lambda v: f"{v:,} د.ع", "iqd")
 
     @app.context_processor

@@ -3,11 +3,15 @@ import io
 import re
 import tempfile
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from werkzeug.security import generate_password_hash
 
 import db
 from app import create_app, seed
+from media_storage import ImageKitMediaStorage
 
 PASSWORD = "test-only-" + "x" * 8  # لقاعدة اختبار مؤقتة فقط
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 40
@@ -53,7 +57,7 @@ class Base(unittest.TestCase):
         sid = self.sql("SELECT id FROM stores WHERE name='متجر الاختبار'")[0][0]
         self.post(self.admin(), f"/admin/stores/{sid}/approved")
         self.post(client, "/merchant/product", name="شال اختبار", category_id="1", price="٢٠٠٠٠", stock="3",
-                  description="", image=(io.BytesIO(PNG), "a.png"))
+                  description="", media=(io.BytesIO(PNG), "a.png"))
         return client, self.sql("SELECT id FROM products WHERE name='شال اختبار'")[0][0]
 
     def buy(self, client, pid, qty=1):
@@ -112,8 +116,45 @@ class ShopTest(Base):
         self.assertEqual(res.status_code, 200)
         res.close()
         self.post(seller, "/merchant/product", name="ملف مزيف", category_id="1", price="1000", stock="1",
-                  image=(io.BytesIO(b"<svg onload=alert(1)>"), "a.png"))
+                  media=(io.BytesIO(b"<svg onload=alert(1)>"), "a.png"))
         self.assertEqual(self.sql("SELECT COUNT(*) FROM products WHERE name='ملف مزيف'"), [(0,)])
+
+    def test_admin_can_create_product_with_local_image(self):
+        self.merchant()
+        sid = self.sql("SELECT id FROM stores WHERE name='متجر الاختبار'")[0][0]
+        admin = self.admin()
+        response = self.post(admin, "/admin/products/new", store_id=str(sid), category_id="1",
+                             name="منتج الإدارة", price="1200", stock="2",
+                             media=(io.BytesIO(PNG), "admin.png"))
+        self.assertEqual(response.request.path, "/admin/products")
+        product_id, image = self.sql("SELECT id,image FROM products WHERE name='منتج الإدارة'")[0]
+        media = self.sql("SELECT filename,kind,storage_id FROM product_media WHERE product_id=?", product_id)[0]
+        self.assertEqual((image, media[0], media[1], media[2]), (media[0], media[0], "image", None))
+        self.assertTrue((Path(self.tmp.name) / "uploads" / image).is_file())
+        page = self.app.test_client().get(f"/products/{product_id}").get_data(as_text=True)
+        self.assertIn(f"/uploads/{image}", page)
+        self.assertEqual(self.register("07722222222").get("/admin/products/new").status_code, 403)
+
+    def test_imagekit_storage_upload_and_delete(self):
+        uploaded_files = []
+        def upload(**kwargs):
+            uploaded_files.append(kwargs)
+            return SimpleNamespace(url="https://ik.example/shaheera/products/photo.png", file_id="remote-file-id")
+
+        fake_files = SimpleNamespace(
+            upload=upload,
+            delete=lambda file_id: deleted.append(file_id),
+        )
+        deleted = []
+        with patch("imagekitio.ImageKit", return_value=SimpleNamespace(files=fake_files)) as imagekit:
+            storage = ImageKitMediaStorage("private-key", "https://ik.example")
+            reference, storage_id = storage.save(PNG, "photo.png")
+            storage.delete(reference, storage_id)
+        imagekit.assert_called_once_with(private_key="private-key")
+        self.assertEqual(reference, "https://ik.example/shaheera/products/photo.png")
+        self.assertEqual(deleted, ["remote-file-id"])
+        self.assertEqual(uploaded_files[0]["file"], PNG)
+        self.assertEqual(uploaded_files[0]["folder"], "/shaheera/products")
 
     def test_accounts(self):
         client = self.register("07722222222")

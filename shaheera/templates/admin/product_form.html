@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}منتج جديد{% endblock %}
+{% block content %}
+<form class="form narrow" method="post" enctype="multipart/form-data">{{ csrf_field() }}
+  <h1>إضافة منتج</h1>
+  <label>المتجر<select name="store_id" required>
+    {% for s in stores %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+  </select></label>
+  <label>اسم المنتج<input name="name" maxlength="80" required></label>
+  <label>القسم<select name="category_id" required>
+    {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+  </select></label>
+  <label>السعر (د.ع)<input name="price" type="number" min="250" required></label>
+  <label>الكمية<input name="stock" type="number" min="0" required></label>
+  <label>الوصف<textarea name="description" maxlength="1000"></textarea></label>
+  <label>صور وفيديوهات المنتج (صورة حتى 3 ميغابايت، فيديو حتى 50 ميغابايت، بحد أقصى 8 ملفات)
+    <input name="media" type="file" multiple accept="image/*,video/mp4,video/webm,video/quicktime">
+  </label>
+  <button class="btn" {% if not stores %}disabled{% endif %}>حفظ المنتج</button>
+  {% if not stores %}<p class="note">لا توجد متاجر معتمدة لإضافة منتج إليها.</p>{% endif %}
+  <a href="{{ url_for('admin.products') }}">رجوع</a>
+</form>
+{% endblock %}

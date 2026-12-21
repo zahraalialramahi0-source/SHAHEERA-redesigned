@@ -1,7 +1,5 @@
 """وضع التاجرة: المتجر والمنتجات والطلبات والأرباح."""
 import sqlite3
-from pathlib import Path
-
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, url_for
 
 import sample_data
@@ -86,11 +84,11 @@ def product(pid=None):
         existing = one("SELECT COUNT(*) n FROM product_media WHERE product_id=?", pid)["n"] if item else 0
         if existing + len(files) > MAX_MEDIA:
             raise Invalid(f"الحد الأقصى {MAX_MEDIA} ملفات للمنتج الواحد")
-        saved = [save_media(f) for f in files]  # [(الاسم، النوع), ...]
+        saved = [save_media(f) for f in files]
 
         image = item["image"] if item else None
         if not image:  # أول صورة ترفعينها تصير الصورة الرئيسية
-            image = next((n for n, k in saved if k == "image"), None)
+            image = next((name for name, kind, _storage_id in saved if kind == "image"), None)
 
         if item:
             run("UPDATE products SET category_id=?,name=?,description=?,price=?,stock=?,image=? WHERE id=?",
@@ -99,9 +97,9 @@ def product(pid=None):
         else:
             product_id = run("""INSERT INTO products(category_id,name,description,price,stock,image,store_id)
                                 VALUES(?,?,?,?,?,?,?)""", *values, image, store["id"]).lastrowid
-        for pos, (name, kind) in enumerate(saved, start=existing):
-            run("INSERT INTO product_media(product_id,filename,kind,position) VALUES(?,?,?,?)",
-                product_id, name, kind, pos)
+        for pos, (name, kind, storage_id) in enumerate(saved, start=existing):
+            run("INSERT INTO product_media(product_id,filename,kind,position,storage_id) VALUES(?,?,?,?,?)",
+                product_id, name, kind, pos, storage_id)
         flash("تم حفظ المنتج")
         return redirect(url_for("merchant.dashboard"))
     media = query("SELECT * FROM product_media WHERE product_id=? ORDER BY position, id", pid) if item else []
@@ -126,11 +124,11 @@ def media_delete(pid, mid):
     store = approved_store()
     m = one("""SELECT m.* FROM product_media m JOIN products p ON p.id=m.product_id
                WHERE m.id=? AND p.id=? AND p.store_id=?""", mid, pid, store["id"]) or abort(404)
+    current_app.extensions["media_storage"].delete(m["filename"], m["storage_id"])
     run("DELETE FROM product_media WHERE id=?", mid)
     run("""UPDATE products SET image=(SELECT filename FROM product_media
            WHERE product_id=? AND kind='image' ORDER BY position LIMIT 1)
            WHERE id=? AND image=?""", pid, pid, m["filename"])
-    (Path(current_app.config["UPLOADS"]) / m["filename"]).unlink(missing_ok=True)
     flash("تم حذف الملف")
     return redirect(url_for("merchant.product", pid=pid))
 

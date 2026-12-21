@@ -2,6 +2,7 @@
 {% block title %}المنتجات{% endblock %}
 {% block content %}
 <h1>المنتجات</h1>{{ admin_nav() }}
+<p><a class="btn" href="{{ url_for('admin.product_new') }}">إضافة منتج</a></p>
 <div class="table"><table><tr><th>المنتج</th><th>المتجر</th><th>السعر</th><th></th></tr>
 {% for p in products %}<tr><td>{{ p.name }}{% if p.hidden %} (مخفي){% endif %}</td><td>{{ p.store_name }}</td><td>{{ p.price|iqd }}</td><td>{{ post(url_for('admin.product_toggle', pid=p.id), 'إظهار' if p.hidden else 'إخفاء', 'link') }}</td></tr>{% endfor %}</table></div>
 {% endblock %}

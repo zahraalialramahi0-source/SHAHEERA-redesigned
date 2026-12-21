@@ -3,7 +3,7 @@
 {%- endmacro %}
 
 {% macro picture(p) -%}
-{% if p.image %}<img src="{{ url_for('shop.upload', name=p.image) }}" alt="{{ p.name }}">
+{% if p.image %}<img src="{{ media_url(p.image) }}" alt="{{ p.name }}">
 {% else %}{{ art({'clothes':'dress','bags':'bag','shoes':'shoe','accessories':'necklace','beauty':'lipstick','perfumes':'perfume'}[p.category]) }}{% endif %}
 {%- endmacro %}
 

@@ -1,2 +1,3 @@
 Flask>=3.0,<4
 gunicorn>=22
+imagekitio>=5.13,<6

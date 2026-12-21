@@ -50,12 +50,22 @@ from wsgi import application
 - Root Directory: `shaheera` — Build: `pip install -r requirements.txt`
 - Start: `gunicorn wsgi:application --workers 1 --bind 0.0.0.0:$PORT`
 - متغيرات البيئة من لوحة Render: `SECRET_KEY` (نص عشوائي طويل)، `PYTHON_VERSION`، `ADMIN_PHONE`، `ADMIN_PASSWORD`،
-  و`ADMIN_NAME` (اختياري)، و`SEED_DEMO=1` (اختياري للبيانات التجريبية).
+  و`ADMIN_NAME` (اختياري)، و`SEED_DEMO=1` (اختياري للبيانات التجريبية). لتخزين الصور والفيديوهات في ImageKit أضيفي
+  `IMAGEKIT_PRIVATE_KEY` و`IMAGEKIT_URL_ENDPOINT` (عنوان URL الخاص بنقطة التوصيل في ImageKit). لا تضعي المفتاح الخاص
+  في الواجهة الأمامية أو المستودع. عند غياب هذين المتغيرين يستخدم التطبيق `instance/uploads` محلياً؛ لا تستخدمي
+  التخزين المحلي على Render لأن ملفاته مؤقتة.
 - القرص في الخطة المجانية مؤقت: تُمسح قاعدة البيانات والصور عند كل إعادة تشغيل، ويُعاد إنشاء الإدارة تلقائياً. مناسبة للعرض فقط.
 
 ## الاختبارات
 
 `python -m unittest -v` (تعمل على قاعدة بيانات مؤقتة ولا تمس بياناتك).
+
+## الصور والملفات
+
+يستقبل التطبيق رفع الملفات من التاجرات ومن الإدارة عند إنشاء منتج. في التطوير المحلي تُحفظ الملفات في
+`instance/uploads`. في Render، أضيفي `IMAGEKIT_PRIVATE_KEY` و`IMAGEKIT_URL_ENDPOINT` في Environment من لوحة الخدمة
+لتُرفع الملفات الجديدة إلى ImageKit وتُخزَّن روابطها ومعرّفاتها في قاعدة البيانات. الصور القديمة تبقى في مكانها؛
+رفع ملف جديد لا ينقل الملفات المرفوعة سابقاً تلقائياً.
 
 ## البيانات
 

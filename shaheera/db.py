@@ -48,6 +48,9 @@ def transaction():
 
 def init_db():
     get_db().executescript(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
+    columns = {row["name"] for row in query("PRAGMA table_info(product_media)")}
+    if "storage_id" not in columns:
+        run("ALTER TABLE product_media ADD COLUMN storage_id TEXT")
     for c in sample_data.CATEGORIES:
         run("INSERT OR IGNORE INTO categories(slug,name) VALUES(?,?)", c["slug"], c["name"])
 

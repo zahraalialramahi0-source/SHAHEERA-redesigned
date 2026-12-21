@@ -20,9 +20,9 @@
 {% for m in media %}
   <div>
     {% if m.kind == 'video' %}
-      <video src="{{ url_for('shop.uploads', name=m.filename) }}" controls playsinline width="160"></video>
+      <video src="{{ media_url(m.filename) }}" controls playsinline width="160"></video>
     {% else %}
-      <img src="{{ url_for('shop.uploads', name=m.filename) }}" width="120" alt="">
+      <img src="{{ media_url(m.filename) }}" width="120" alt="">
     {% endif %}
     <form method="post" action="{{ url_for('merchant.media_delete', pid=p.id, mid=m.id) }}">
       {{ csrf_field() }}<button>حذف</button>

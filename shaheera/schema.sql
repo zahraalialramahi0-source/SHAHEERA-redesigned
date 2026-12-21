@@ -45,5 +45,6 @@ CREATE TABLE IF NOT EXISTS product_media (
   product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
   filename TEXT NOT NULL,
   kind TEXT NOT NULL DEFAULT 'image',
-  position INTEGER NOT NULL DEFAULT 0
+  position INTEGER NOT NULL DEFAULT 0,
+  storage_id TEXT
 );
