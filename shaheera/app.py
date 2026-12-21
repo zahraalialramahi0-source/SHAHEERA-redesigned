@@ -94,7 +94,7 @@ def create_app(instance=None):
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "same-origin"
         response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; img-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; "
+            "default-src 'self'; img-src 'self' blob: https://ik.imagekit.io; media-src 'self' https://ik.imagekit.io; style-src 'self' https://fonts.googleapis.com; "
             "font-src https://fonts.gstatic.com; form-action 'self'")
         return response
 

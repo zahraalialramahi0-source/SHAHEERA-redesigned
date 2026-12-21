@@ -1,5 +1,5 @@
 """لوحة الإدارة."""
-from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, url_for
 
 import sample_data
 from db import notify, one, query, run, transaction
@@ -74,37 +74,68 @@ def products():
            WHERE p.deleted=0 ORDER BY p.id DESC"""))
 
 
+MAX_MEDIA = 8
+
+
 @bp.route("/products/new", methods=["GET", "POST"])
+@bp.route("/products/<int:pid>/edit", methods=["GET", "POST"])
 @admin_required
-def product_new():
+def product_form(pid=None):
+    item = None
+    if pid:
+        item = one("""SELECT p.*, s.name store_name FROM products p JOIN stores s ON s.id=p.store_id
+                      WHERE p.id=? AND p.deleted=0""", pid) or abort(404)
     stores = query("SELECT id,name FROM stores WHERE status='approved' ORDER BY name")
     if request.method == "POST":
-        store = one("SELECT id FROM stores WHERE id=? AND status='approved'",
-                    request.form.get("store_id", type=int))
-        category = one("SELECT id FROM categories WHERE id=?",
-                       request.form.get("category_id", type=int))
-        if not store:
-            raise Invalid("اختاري متجراً معتمداً")
+        category = one("SELECT id FROM categories WHERE id=?", request.form.get("category_id", type=int))
         if not category:
             raise Invalid("اختاري القسم")
+        store_id = item["store_id"] if item else None
+        if not item:
+            store = one("SELECT id FROM stores WHERE id=? AND status='approved'",
+                        request.form.get("store_id", type=int))
+            if not store:
+                raise Invalid("اختاري متجراً معتمداً")
+            store_id = store["id"]
         values = [category["id"], text("name", "اسم المنتج", 80),
                   text("description", "الوصف", 1000, False),
                   number("price", "السعر", 250, 100_000_000),
                   number("stock", "الكمية", 0, 100_000)]
         files = [f for f in request.files.getlist("media") if f and f.filename]
-        if len(files) > 8:
-            raise Invalid("الحد الأقصى 8 ملفات للمنتج الواحد")
+        existing = one("SELECT COUNT(*) n FROM product_media WHERE product_id=?", pid)["n"] if item else 0
+        if existing + len(files) > MAX_MEDIA:
+            raise Invalid(f"الحد الأقصى {MAX_MEDIA} ملفات للمنتج الواحد")
         saved = [save_media(f) for f in files]
-        image = next((name for name, kind, _storage_id in saved if kind == "image"), None)
-        product_id = run("""INSERT INTO products(category_id,name,description,price,stock,image,store_id)
-                            VALUES(?,?,?,?,?,?,?)""",
-                         *values, image, store["id"]).lastrowid
-        for position, (reference, kind, storage_id) in enumerate(saved):
+        image = item["image"] if item else None
+        if not image:
+            image = next((name for name, kind, _storage_id in saved if kind == "image"), None)
+        if item:
+            run("UPDATE products SET category_id=?,name=?,description=?,price=?,stock=?,image=? WHERE id=?",
+                *values, image, pid)
+            product_id = pid
+        else:
+            product_id = run("""INSERT INTO products(category_id,name,description,price,stock,image,store_id)
+                                VALUES(?,?,?,?,?,?,?)""", *values, image, store_id).lastrowid
+        for position, (reference, kind, storage_id) in enumerate(saved, start=existing):
             run("""INSERT INTO product_media(product_id,filename,kind,position,storage_id)
                    VALUES(?,?,?,?,?)""", product_id, reference, kind, position, storage_id)
-        flash("تم إنشاء المنتج")
+        flash("تم حفظ التعديلات" if item else "تم إنشاء المنتج")
         return redirect(url_for("admin.products"))
-    return render_template("admin/product_form.html", stores=stores)
+    media = query("SELECT * FROM product_media WHERE product_id=? ORDER BY position, id", pid) if item else []
+    return render_template("admin/product_form.html", stores=stores, p=item, media=media)
+
+
+@bp.post("/products/<int:pid>/media/<int:mid>/delete")
+@admin_required
+def media_delete(pid, mid):
+    m = one("SELECT * FROM product_media WHERE id=? AND product_id=?", mid, pid) or abort(404)
+    current_app.extensions["media_storage"].delete(m["filename"], m["storage_id"])
+    run("DELETE FROM product_media WHERE id=?", mid)
+    run("""UPDATE products SET image=(SELECT filename FROM product_media
+           WHERE product_id=? AND kind='image' ORDER BY position LIMIT 1)
+           WHERE id=? AND image=?""", pid, pid, m["filename"])
+    flash("تم حذف الملف")
+    return redirect(url_for("admin.product_form", pid=pid))
 
 
 @bp.post("/products/<int:pid>/toggle")

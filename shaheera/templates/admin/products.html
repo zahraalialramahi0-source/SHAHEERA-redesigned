@@ -2,7 +2,30 @@
 {% block title %}المنتجات{% endblock %}
 {% block content %}
 <h1>المنتجات</h1>{{ admin_nav() }}
-<p><a class="btn" href="{{ url_for('admin.product_new') }}">إضافة منتج</a></p>
-<div class="table"><table><tr><th>المنتج</th><th>المتجر</th><th>السعر</th><th></th></tr>
-{% for p in products %}<tr><td>{{ p.name }}{% if p.hidden %} (مخفي){% endif %}</td><td>{{ p.store_name }}</td><td>{{ p.price|iqd }}</td><td>{{ post(url_for('admin.product_toggle', pid=p.id), 'إظهار' if p.hidden else 'إخفاء', 'link') }}</td></tr>{% endfor %}</table></div>
+<div class="toolbar">
+  <span class="muted">{{ products|length }} منتج</span>
+  <a class="btn" href="{{ url_for('admin.product_form') }}">+ إضافة منتج</a>
+</div>
+{% if products %}
+<div class="table pt"><table>
+  <thead><tr><th>المنتج</th><th>المتجر</th><th>السعر</th><th>الكمية</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+  <tbody>
+  {% for p in products %}
+  <tr{% if p.hidden %} class="is-hidden"{% endif %}>
+    <td><div class="pcell">
+      {% if p.image %}<img src="{{ media_url(p.image) }}" alt="" loading="lazy">{% else %}<span class="noimg"></span>{% endif %}
+      <strong>{{ p.name }}</strong></div></td>
+    <td>{{ p.store_name }}</td>
+    <td>{{ p.price|iqd }}</td>
+    <td>{% if p.stock == 0 %}<span class="badge off">نفد</span>{% elif p.stock < 5 %}<span class="badge warn">{{ p.stock }}</span>{% else %}{{ p.stock }}{% endif %}</td>
+    <td><span class="badge {{ 'off' if p.hidden else 'ok' }}">{{ 'مخفي' if p.hidden else 'ظاهر' }}</span></td>
+    <td><div class="acts">
+      <a class="btn small" href="{{ url_for('admin.product_form', pid=p.id) }}">تعديل</a>
+      {{ post(url_for('admin.product_toggle', pid=p.id), 'إظهار' if p.hidden else 'إخفاء', 'btn small ghost') }}
+    </div></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="note">لا توجد منتجات بعد.</p>{% endif %}
 {% endblock %}

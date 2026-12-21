@@ -135,6 +135,26 @@ class ShopTest(Base):
         self.assertIn(f"/uploads/{image}", page)
         self.assertEqual(self.register("07722222222").get("/admin/products/new").status_code, 403)
 
+    def test_admin_can_edit_product(self):
+        self.merchant()
+        sid = self.sql("SELECT id FROM stores WHERE name='متجر الاختبار'")[0][0]
+        admin = self.admin()
+        self.post(admin, "/admin/products/new", store_id=str(sid), category_id="1",
+                  name="قبل", price="1200", stock="2", media=(io.BytesIO(PNG), "a.png"))
+        pid = self.sql("SELECT id FROM products WHERE name='قبل'")[0][0]
+        self.assertEqual(admin.get(f"/admin/products/{pid}/edit").status_code, 200)
+        response = self.post(admin, f"/admin/products/{pid}/edit", category_id="1", name="بعد",
+                             price="3000", stock="7", description="وصف",
+                             media=(io.BytesIO(PNG), "b.png"))
+        self.assertEqual(response.request.path, "/admin/products")
+        self.assertEqual(self.sql("SELECT name,price,stock,store_id FROM products WHERE id=?", pid),
+                         [("بعد", 3000, 7, sid)])
+        self.assertEqual(self.sql("SELECT COUNT(*) FROM product_media WHERE product_id=?", pid), [(2,)])
+        mid = self.sql("SELECT id FROM product_media WHERE product_id=? ORDER BY id", pid)[0][0]
+        self.post(admin, f"/admin/products/{pid}/media/{mid}/delete")
+        self.assertEqual(self.sql("SELECT COUNT(*) FROM product_media WHERE product_id=?", pid), [(1,)])
+        self.assertIn("بعد", admin.get("/admin/products").get_data(as_text=True))
+
     def test_imagekit_storage_upload_and_delete(self):
         uploaded_files = []
         def upload(**kwargs):
