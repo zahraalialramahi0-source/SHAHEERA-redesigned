@@ -1,15 +1,17 @@
 """وضع التاجرة: المتجر والمنتجات والطلبات والأرباح."""
 import sqlite3
+from pathlib import Path
 
-from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, url_for
 
 import sample_data
 from db import notify, one, query, run, transaction
-from security import Invalid, login_required, number, save_image, text
+from security import Invalid, login_required, number, save_media, text
 from views import cancel_order, with_items
 
 bp = Blueprint("merchant", __name__, url_prefix="/merchant")
 FLOW = sample_data.ORDER_STATUSES[:5]
+MAX_MEDIA = 8
 
 
 def next_statuses(status):
@@ -79,16 +81,31 @@ def product(pid=None):
             raise Invalid("اختاري القسم")
         values = [category["id"], text("name", "اسم المنتج", 80), text("description", "الوصف", 1000, False),
                   number("price", "السعر", 250, 100_000_000), number("stock", "الكمية", 0, 100_000)]
-        image = save_image(request.files.get("image")) or (item["image"] if item else None)
+
+        files = [f for f in request.files.getlist("media") if f and f.filename]
+        existing = one("SELECT COUNT(*) n FROM product_media WHERE product_id=?", pid)["n"] if item else 0
+        if existing + len(files) > MAX_MEDIA:
+            raise Invalid(f"الحد الأقصى {MAX_MEDIA} ملفات للمنتج الواحد")
+        saved = [save_media(f) for f in files]  # [(الاسم، النوع), ...]
+
+        image = item["image"] if item else None
+        if not image:  # أول صورة ترفعينها تصير الصورة الرئيسية
+            image = next((n for n, k in saved if k == "image"), None)
+
         if item:
             run("UPDATE products SET category_id=?,name=?,description=?,price=?,stock=?,image=? WHERE id=?",
                 *values, image, pid)
+            product_id = pid
         else:
-            run("""INSERT INTO products(category_id,name,description,price,stock,image,store_id)
-                   VALUES(?,?,?,?,?,?,?)""", *values, image, store["id"])
+            product_id = run("""INSERT INTO products(category_id,name,description,price,stock,image,store_id)
+                                VALUES(?,?,?,?,?,?,?)""", *values, image, store["id"]).lastrowid
+        for pos, (name, kind) in enumerate(saved, start=existing):
+            run("INSERT INTO product_media(product_id,filename,kind,position) VALUES(?,?,?,?)",
+                product_id, name, kind, pos)
         flash("تم حفظ المنتج")
         return redirect(url_for("merchant.dashboard"))
-    return render_template("merchant/product_form.html", p=item)
+    media = query("SELECT * FROM product_media WHERE product_id=? ORDER BY position, id", pid) if item else []
+    return render_template("merchant/product_form.html", p=item, media=media)
 
 
 @bp.post("/product/<int:pid>/delete")
@@ -101,6 +118,21 @@ def product_delete(pid):
     run("DELETE FROM cart WHERE product_id=?", pid)
     flash("تم حذف المنتج")
     return redirect(url_for("merchant.dashboard"))
+
+
+@bp.post("/product/<int:pid>/media/<int:mid>/delete")
+@login_required
+def media_delete(pid, mid):
+    store = approved_store()
+    m = one("""SELECT m.* FROM product_media m JOIN products p ON p.id=m.product_id
+               WHERE m.id=? AND p.id=? AND p.store_id=?""", mid, pid, store["id"]) or abort(404)
+    run("DELETE FROM product_media WHERE id=?", mid)
+    run("""UPDATE products SET image=(SELECT filename FROM product_media
+           WHERE product_id=? AND kind='image' ORDER BY position LIMIT 1)
+           WHERE id=? AND image=?""", pid, pid, m["filename"])
+    (Path(current_app.config["UPLOADS"]) / m["filename"]).unlink(missing_ok=True)
+    flash("تم حذف الملف")
+    return redirect(url_for("merchant.product", pid=pid))
 
 
 @bp.post("/orders/<int:oid>/status")

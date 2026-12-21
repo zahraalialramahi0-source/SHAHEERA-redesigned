@@ -40,3 +40,10 @@ CREATE TABLE IF NOT EXISTS complaints(
   body TEXT NOT NULL, reply TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now','+3 hours')));
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT OR IGNORE INTO settings VALUES('commission','10');
+CREATE TABLE IF NOT EXISTS product_media (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  filename TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'image',
+  position INTEGER NOT NULL DEFAULT 0
+);

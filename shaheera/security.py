@@ -94,21 +94,54 @@ def check_password(value):
     return value
 
 
-def save_image(file):
-    """يفحص محتوى الملف نفسه لا امتداده، ويحفظه باسم عشوائي."""
+IMAGE_MAX = 3 * 1024 * 1024
+VIDEO_MAX = 50 * 1024 * 1024
+NOT_VIDEO_BRANDS = {b"heic", b"heix", b"hevc", b"mif1", b"msf1", b"avif"}
+
+
+def sniff_media(head):
+    """يرجع (الامتداد، النوع) من محتوى الملف نفسه."""
+    if head.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png", "image"
+    if head.startswith(b"\xff\xd8\xff"):
+        return "jpg", "image"
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return "webp", "image"
+    if head[:4] == b"\x1a\x45\xdf\xa3":
+        return "webm", "video"
+    if head[4:8] == b"ftyp" and head[8:12] not in NOT_VIDEO_BRANDS:
+        return ("mov" if head[8:12] == b"qt  " else "mp4"), "video"
+    return None, None
+
+
+def save_media(file, allow_video=True):
+    """يحفظ صورة أو فيديو بعد فحص المحتوى. يرجع (الاسم، النوع) أو (None, None)."""
     if not file or not file.filename:
-        return None
-    data = file.read(3 * 1024 * 1024 + 1)
-    if len(data) > 3 * 1024 * 1024:
-        raise Invalid("حجم الصورة أكبر من 3 ميغابايت")
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
-        ext = "png"
-    elif data.startswith(b"\xff\xd8\xff"):
-        ext = "jpg"
-    elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-        ext = "webp"
-    else:
-        raise Invalid("الصورة يجب أن تكون PNG أو JPG أو WEBP")
+        return None, None
+    stream = file.stream
+    head = stream.read(16)
+    stream.seek(0)
+    ext, kind = sniff_media(head)
+    if not ext or (kind == "video" and not allow_video):
+        raise Invalid("الملف يجب أن يكون صورة (PNG, JPG, WEBP) أو فيديو (MP4, MOV, WEBM)")
+
+    limit = IMAGE_MAX if kind == "image" else VIDEO_MAX
     name = f"{secrets.token_hex(16)}.{ext}"
-    (Path(current_app.config["UPLOADS"]) / name).write_bytes(data)
+    path = Path(current_app.config["UPLOADS"]) / name
+    size = 0
+    try:
+        with open(path, "wb") as out:
+            while chunk := stream.read(1024 * 1024):
+                size += len(chunk)
+                if size > limit:
+                    raise Invalid(f"حجم الملف أكبر من {limit // (1024 * 1024)} ميغابايت")
+                out.write(chunk)
+    except Exception:
+        path.unlink(missing_ok=True)
+        raise
+    return name, kind
+
+
+def save_image(file):
+    name, _ = save_media(file, allow_video=False)
     return name
