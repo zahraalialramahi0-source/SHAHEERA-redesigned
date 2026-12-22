@@ -138,6 +138,7 @@ def create_app(instance=None):
     with app.app_context():
         db.init_db()
         bootstrap()
+    add_demo_photos(folder / "uploads")   
     return app
 
 
@@ -152,7 +153,21 @@ def bootstrap():
                    generate_password_hash(security.check_password(password)), "بغداد")
     if os.environ.get("SEED_DEMO") == "1":
         seed()
-
+def add_demo_photos(uploads):
+    import shutil
+    for f in (Path(__file__).parent / "product_photos").glob("*.jpg"):
+        pid = f.name.split(".")[0]
+        if not pid.isdigit():
+            continue
+        row = db.one("SELECT image FROM products WHERE id=?", int(pid))
+        if not row:
+            continue
+        name = f"demo{pid}.jpg"
+        if not row["image"]:
+            db.run("UPDATE products SET image=? WHERE id=?", name, int(pid))
+            db.run("INSERT INTO product_media(product_id,filename,kind,position) VALUES(?,?,?,?)",
+                   int(pid), name, "image", 0)
+            shutil.copy2(f, uploads / name)
 
 def seed():
     with db.transaction():
