@@ -12,3 +12,16 @@ document.addEventListener('change', (e) => {
     preview.hidden = false;
   }
 });
+const shareBtn = document.getElementById('share-btn');
+if (shareBtn) {
+  shareBtn.addEventListener('click', async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: document.title, url: location.href });
+      } else {
+        await navigator.clipboard.writeText(location.href);
+        shareBtn.textContent = 'تم نسخ الرابط';
+      }
+    } catch (e) {}
+  });
+}

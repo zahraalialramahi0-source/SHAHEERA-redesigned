@@ -12,6 +12,7 @@
     <div class="actions">
       {% if p.stock %}{{ post(url_for('shop.cart_add', pid=p.id), 'أضيفي للسلة', 'btn') }}{% else %}<span class="soldout">نفدت الكمية</span>{% endif %}
       {{ post(url_for('shop.favorite', pid=p.id), '♥ إزالة من المفضلة' if p.id in fav_ids else '♡ أضيفي للمفضلة', 'btn ghost') }}
+    <button type="button" class="btn ghost" id="share-btn">مشاركة</button>
     </div>
     <h2>التقييمات</h2>
     {% for r in reviews %}<p><strong>{{ r.name }}</strong> ({{ r.rating }}/5)<br>{{ r.comment }}</p>{% else %}<p class="note">لا توجد تقييمات بعد.</p>{% endfor %}
