@@ -138,7 +138,7 @@ def create_app(instance=None):
     with app.app_context():
         db.init_db()
         bootstrap()
-    add_demo_photos(folder / "uploads")   
+        add_demo_photos(folder / "uploads")   
     return app
 
 
